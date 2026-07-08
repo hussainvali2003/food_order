@@ -6,7 +6,9 @@ CREATE TABLE IF NOT EXISTS menu (
   lunch_nonveg TEXT,
   dinner_veg TEXT,
   dinner_nonveg TEXT,
-  price INTEGER DEFAULT 70
+  price INTEGER DEFAULT 70,
+  lunch_cutoff TEXT DEFAULT '11:00',
+  dinner_cutoff TEXT DEFAULT '18:00'
 );
 
 -- Create orders table

@@ -27,10 +27,81 @@ interface MenuData {
   dinner_veg: string;
   dinner_nonveg: string;
   price: number;
+  lunch_cutoff?: string;
+  dinner_cutoff?: string;
 }
 
 interface SettingsData {
   qr_code_url: string | null;
+}
+
+function Time12hSelector({
+  value,
+  onChange
+}: {
+  value: string;
+  onChange: (newValue: string) => void;
+}) {
+  const [hStr, mStr] = (value || '11:00').split(':');
+  let h = parseInt(hStr, 10);
+  const m = mStr || '00';
+  if (isNaN(h)) h = 11;
+  const currentAmpm = h >= 12 ? 'PM' : 'AM';
+  const currentHour12 = h % 12 === 0 ? 12 : h % 12;
+  const currentHourStr = String(currentHour12).padStart(2, '0');
+
+  const hoursList = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'));
+  const minutesList = ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'];
+
+  const handleHourChange = (newHour: string) => {
+    let finalH = parseInt(newHour, 10);
+    if (currentAmpm === 'PM' && finalH < 12) finalH += 12;
+    if (currentAmpm === 'AM' && finalH === 12) finalH = 0;
+    onChange(`${String(finalH).padStart(2, '0')}:${m}`);
+  };
+
+  const handleMinuteChange = (newMin: string) => {
+    onChange(`${hStr.padStart(2, '0')}:${newMin}`);
+  };
+
+  const handleAmpmChange = (newAmpm: string) => {
+    let finalH = currentHour12;
+    if (newAmpm === 'PM' && finalH < 12) finalH += 12;
+    if (newAmpm === 'AM' && finalH === 12) finalH = 0;
+    onChange(`${String(finalH).padStart(2, '0')}:${m}`);
+  };
+
+  return (
+    <div className="flex items-center gap-1.5">
+      <select
+        value={currentHourStr}
+        onChange={(e) => handleHourChange(e.target.value)}
+        className="text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-rose-450"
+      >
+        {hoursList.map((hr) => (
+          <option key={hr} value={hr}>{hr}</option>
+        ))}
+      </select>
+      <span className="text-slate-400 font-bold text-xs">:</span>
+      <select
+        value={m}
+        onChange={(e) => handleMinuteChange(e.target.value)}
+        className="text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-rose-450"
+      >
+        {minutesList.map((mn) => (
+          <option key={mn} value={mn}>{mn}</option>
+        ))}
+      </select>
+      <select
+        value={currentAmpm}
+        onChange={(e) => handleAmpmChange(e.target.value)}
+        className="text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-rose-450"
+      >
+        <option value="AM">AM</option>
+        <option value="PM">PM</option>
+      </select>
+    </div>
+  );
 }
 
 export default function AdminDashboardClient() {
@@ -53,6 +124,8 @@ export default function AdminDashboardClient() {
     dinner_veg: '',
     dinner_nonveg: '',
     price: 70,
+    lunch_cutoff: '11:00',
+    dinner_cutoff: '18:00',
   });
   const [settings, setSettings] = useState<SettingsData>({ qr_code_url: null });
   
@@ -95,6 +168,8 @@ export default function AdminDashboardClient() {
           dinner_veg: '',
           dinner_nonveg: '',
           price: 70,
+          lunch_cutoff: '11:00',
+          dinner_cutoff: '18:00',
         });
       }
     } catch (error) {
@@ -276,15 +351,15 @@ export default function AdminDashboardClient() {
       <header className="bg-white border-b border-slate-100 px-6 py-4 shadow-sm sticky top-0 z-10">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div>
-            <h1 className="font-extrabold text-2xl text-slate-800 tracking-tight">Hostel Admin Dashboard</h1>
-            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">Meal menu & order tracking</p>
+            <h1 className="font-extrabold text-2xl text-slate-800 tracking-tight">Bliss PG Admin Dashboard</h1>
+            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">Bliss PG and Accommodation — Meal menu & order tracking</p>
           </div>
           <div className="flex items-center space-x-3 w-full sm:w-auto justify-between sm:justify-end">
             <button
               onClick={() => router.push('/')}
               className="text-xs font-semibold px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition-all cursor-pointer"
             >
-              Student View
+              User View
             </button>
             <button
               onClick={handleLogout}
@@ -322,7 +397,7 @@ export default function AdminDashboardClient() {
               {/* ── Live Preview Board ── */}
               {(menu.lunch_veg || menu.lunch_nonveg || menu.dinner_veg || menu.dinner_nonveg) && (
                 <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">👁 Live Preview — what students will see</p>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">👁 Live Preview — what users will see</p>
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     <div className="space-y-1">
                       <p className="font-bold text-rose-600 flex items-center gap-1">☀️ Lunch</p>
@@ -378,6 +453,15 @@ export default function AdminDashboardClient() {
                       />
                     </div>
                   </div>
+
+                  {/* Cut-off Time */}
+                  <div className="p-3 flex items-center justify-between border-t border-slate-100 bg-slate-50/50">
+                    <span className="text-xs font-bold text-slate-500">Order Cut-off Time</span>
+                    <Time12hSelector
+                      value={menu.lunch_cutoff || '11:00'}
+                      onChange={(newValue) => setMenu({ ...menu, lunch_cutoff: newValue })}
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -420,6 +504,15 @@ export default function AdminDashboardClient() {
                         className="w-full text-sm text-slate-800 placeholder-slate-300 bg-transparent focus:outline-none"
                       />
                     </div>
+                  </div>
+
+                  {/* Cut-off Time */}
+                  <div className="p-3 flex items-center justify-between border-t border-slate-100 bg-slate-50/50">
+                    <span className="text-xs font-bold text-slate-500">Order Cut-off Time</span>
+                    <Time12hSelector
+                      value={menu.dinner_cutoff || '18:00'}
+                      onChange={(newValue) => setMenu({ ...menu, dinner_cutoff: newValue })}
+                    />
                   </div>
                 </div>
               </div>
@@ -488,7 +581,7 @@ export default function AdminDashboardClient() {
                     />
                   </div>
                   <p className="text-[10px] text-emerald-600 font-semibold">
-                    ✅ QR is live — students can scan this to pay
+                    ✅ QR is live — users can scan this to pay
                   </p>
                 </div>
               ) : (

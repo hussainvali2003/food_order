@@ -12,6 +12,7 @@ interface OrderFormProps {
     choice: 'veg' | 'nonveg';
     price: number;
   }) => void;
+  isClosed: boolean;
 }
 
 export default function OrderForm({
@@ -20,6 +21,7 @@ export default function OrderForm({
   price,
   date,
   onOrderSuccess,
+  isClosed,
 }: OrderFormProps) {
   const [studentName, setStudentName] = useState('');
   const [roomNo, setRoomNo] = useState('');
@@ -94,6 +96,10 @@ export default function OrderForm({
   };
 
   const submitOrder = async (bypassDuplicate = false) => {
+    if (isClosed) {
+      setStatusMessage('Error: Order placement is closed for this meal.');
+      return;
+    }
     if (!studentName.trim() || !roomNo.trim()) {
       setStatusMessage('Error: Name and Room Number are required.');
       return;
@@ -180,11 +186,11 @@ export default function OrderForm({
             id="studentName"
             type="text"
             required
-            disabled={loading}
+            disabled={loading || isClosed}
             placeholder="e.g. Rahul Sharma"
             value={studentName}
             onChange={(e) => setStudentName(e.target.value)}
-            className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 bg-white text-slate-800 placeholder-slate-400 text-sm transition-all"
+            className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 bg-white text-slate-800 placeholder-slate-400 text-sm transition-all disabled:opacity-60"
           />
         </div>
 
@@ -196,11 +202,11 @@ export default function OrderForm({
             id="roomNo"
             type="text"
             required
-            disabled={loading}
+            disabled={loading || isClosed}
             placeholder="e.g. 104-B"
             value={roomNo}
             onChange={(e) => setRoomNo(e.target.value)}
-            className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 bg-white text-slate-800 placeholder-slate-400 text-sm transition-all"
+            className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 bg-white text-slate-800 placeholder-slate-400 text-sm transition-all disabled:opacity-60"
           />
         </div>
       </div>
@@ -217,7 +223,7 @@ export default function OrderForm({
             ref={fileInputRef}
             required
             accept="image/*"
-            disabled={loading}
+            disabled={loading || isClosed}
             onChange={handleFileChange}
             className="hidden"
             id="screenshot-upload"
@@ -236,9 +242,9 @@ export default function OrderForm({
               </p>
               <button
                 type="button"
-                disabled={loading}
+                disabled={loading || isClosed}
                 onClick={() => fileInputRef.current?.click()}
-                className="text-xs text-rose-600 font-semibold hover:text-rose-700 cursor-pointer"
+                className="text-xs text-rose-600 font-semibold hover:text-rose-700 cursor-pointer disabled:opacity-60"
               >
                 Change Screenshot
               </button>
@@ -246,9 +252,9 @@ export default function OrderForm({
           ) : (
             <button
               type="button"
-              disabled={loading}
+              disabled={loading || isClosed}
               onClick={() => fileInputRef.current?.click()}
-              className="text-center py-4 px-2 w-full focus:outline-none cursor-pointer flex flex-col items-center justify-center space-y-2"
+              className="text-center py-4 px-2 w-full focus:outline-none cursor-pointer flex flex-col items-center justify-center space-y-2 disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <span className="text-3xl">📷</span>
               <span className="text-sm font-semibold text-slate-600">Select Image File</span>
@@ -306,14 +312,14 @@ export default function OrderForm({
       {!showDuplicateWarning && (
         <button
           type="submit"
-          disabled={loading}
+          disabled={loading || isClosed}
           className={`w-full py-4 rounded-2xl text-white font-bold text-base transition-all shadow-md cursor-pointer ${
-            loading
+            loading || isClosed
               ? 'bg-slate-400 shadow-none cursor-not-allowed'
               : 'bg-rose-600 hover:bg-rose-700 hover:shadow-lg active:scale-[0.99]'
           }`}
         >
-          {loading ? 'Processing Order...' : `Place Order (₹${price})`}
+          {isClosed ? 'Ordering Closed for this Meal' : loading ? 'Processing Order...' : `Place Order (₹${price})`}
         </button>
       )}
     </form>

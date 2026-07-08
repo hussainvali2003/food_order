@@ -140,7 +140,7 @@ export default function OrderList({ orders, onToggleVerify, onDeleteOrder }: Ord
           <thead>
             <tr className="bg-slate-50 border-b border-slate-150">
               <th className="py-4 px-6 text-xs font-bold uppercase text-slate-500 tracking-wider">
-                Student
+                User
               </th>
               <th className="py-4 px-6 text-xs font-bold uppercase text-slate-500 tracking-wider">
                 Room

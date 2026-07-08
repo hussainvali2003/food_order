@@ -3,6 +3,32 @@ import { getSupabaseAdmin } from '@/lib/supabaseClient';
 import { checkAdminSession } from '@/lib/auth';
 import { mockDb } from '@/lib/mockDb';
 
+function getISTDateTime() {
+  const utcDate = new Date();
+  const istOffset = 5.5 * 60 * 60 * 1000;
+  const istDate = new Date(utcDate.getTime() + istOffset);
+  
+  const dateStr = istDate.toISOString().slice(0, 10);
+  const hours = String(istDate.getUTCHours()).padStart(2, '0');
+  const minutes = String(istDate.getUTCMinutes()).padStart(2, '0');
+  const timeStr = `${hours}:${minutes}`;
+  return { dateStr, timeStr };
+}
+
+function formatTime12h(timeStr: string): string {
+  if (!timeStr) return '';
+  const [hoursStr, minutesStr] = timeStr.split(':');
+  const hours = parseInt(hoursStr, 10);
+  const minutes = parseInt(minutesStr, 10);
+  if (isNaN(hours) || isNaN(minutes)) return timeStr;
+  
+  const ampm = hours >= 12 ? 'PM' : 'AM';
+  const displayHours = hours % 12 === 0 ? 12 : hours % 12;
+  const displayMinutes = String(minutes).padStart(2, '0');
+  
+  return `${displayHours}:${displayMinutes} ${ampm}`;
+}
+
 // GET /api/orders?date=YYYY-MM-DD
 export async function GET(request: Request) {
   try {
@@ -77,6 +103,44 @@ export async function POST(request: Request) {
 
     if (choice !== 'veg' && choice !== 'nonveg') {
       return NextResponse.json({ error: 'Choice must be veg or nonveg' }, { status: 400 });
+    }
+
+    // Cut-off time validation
+    let menuData = null;
+    if (mockDb.isMock) {
+      menuData = mockDb.getMenu(date);
+    } else {
+      const supabaseAdmin = getSupabaseAdmin();
+      const { data } = await supabaseAdmin
+        .from('menu')
+        .select('*')
+        .eq('date', date)
+        .maybeSingle();
+      menuData = data;
+    }
+
+    if (menuData) {
+      const { dateStr: currentLocalDate, timeStr: currentLocalTime } = getISTDateTime();
+      
+      const isToday = date === currentLocalDate;
+      const isPast = date < currentLocalDate;
+      
+      if (isPast) {
+        return NextResponse.json({ error: 'Order date has already passed.' }, { status: 400 });
+      }
+      
+      if (isToday) {
+        const cutoffTime = meal === 'lunch' 
+          ? (menuData.lunch_cutoff || '11:00') 
+          : (menuData.dinner_cutoff || '18:00');
+          
+        if (currentLocalTime > cutoffTime) {
+          const formattedCutoff = formatTime12h(cutoffTime);
+          return NextResponse.json({ 
+            error: `Order placement closed. Cut-off time for ${meal} was ${formattedCutoff}.` 
+          }, { status: 400 });
+        }
+      }
     }
 
     // Handle Mock Mode

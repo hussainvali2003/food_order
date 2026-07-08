@@ -40,7 +40,7 @@ export async function POST(request: Request) {
     }
 
     // 2. Parse payload
-    const { date, lunch_veg, lunch_nonveg, dinner_veg, dinner_nonveg, price } = await request.json();
+    const { date, lunch_veg, lunch_nonveg, dinner_veg, dinner_nonveg, price, lunch_cutoff, dinner_cutoff } = await request.json();
 
     if (!date) {
       return NextResponse.json({ error: 'Date is required' }, { status: 400 });
@@ -55,6 +55,8 @@ export async function POST(request: Request) {
         dinner_veg,
         dinner_nonveg,
         price,
+        lunch_cutoff,
+        dinner_cutoff,
       });
       return NextResponse.json(updatedMenu);
     }
@@ -70,6 +72,8 @@ export async function POST(request: Request) {
         dinner_veg: dinner_veg ?? '',
         dinner_nonveg: dinner_nonveg ?? '',
         price: price !== undefined && price !== null ? Number(price) : 70,
+        lunch_cutoff: lunch_cutoff ?? '11:00',
+        dinner_cutoff: dinner_cutoff ?? '18:00',
       }, { onConflict: 'date' })
       .select()
       .single();

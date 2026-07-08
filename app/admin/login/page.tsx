@@ -43,7 +43,7 @@ export default function AdminLoginPage() {
         <div className="text-center">
           <span className="text-4xl">🔐</span>
           <h2 className="font-extrabold text-xl text-slate-850 mt-4">Admin Access Only</h2>
-          <p className="text-slate-400 text-xs mt-1">Enter the PG master password to log in.</p>
+          <p className="text-slate-400 text-xs mt-1">Enter the Bliss PG master password to log in.</p>
         </div>
 
         <form onSubmit={handleLogin} className="space-y-4">
@@ -88,7 +88,7 @@ export default function AdminLoginPage() {
             onClick={() => router.push('/')}
             className="text-xs text-slate-500 hover:text-slate-700 font-semibold cursor-pointer"
           >
-            ← Back to Student View
+            ← Back to User View
           </button>
         </div>
       </div>

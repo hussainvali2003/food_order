@@ -6,6 +6,8 @@ interface MenuData {
   dinner_veg: string;
   dinner_nonveg: string;
   price: number;
+  lunch_cutoff?: string;
+  dinner_cutoff?: string;
 }
 
 interface MealSelectorProps {
@@ -14,6 +16,7 @@ interface MealSelectorProps {
   selectedChoice: 'veg' | 'nonveg';
   onSelectMeal: (meal: 'lunch' | 'dinner') => void;
   onSelectChoice: (choice: 'veg' | 'nonveg') => void;
+  dateStr: string;
 }
 
 export default function MealSelector({
@@ -22,11 +25,46 @@ export default function MealSelector({
   selectedChoice,
   onSelectMeal,
   onSelectChoice,
+  dateStr,
 }: MealSelectorProps) {
   const lunchVeg = menu.lunch_veg || 'Not served today';
   const lunchNonVeg = menu.lunch_nonveg || 'Not served today';
   const dinnerVeg = menu.dinner_veg || 'Not served today';
   const dinnerNonVeg = menu.dinner_nonveg || 'Not served today';
+
+  const lunchCutoff = menu.lunch_cutoff || '11:00';
+  const dinnerCutoff = menu.dinner_cutoff || '18:00';
+
+  const formatTime12h = (timeStr: string) => {
+    if (!timeStr) return '';
+    const [hoursStr, minutesStr] = timeStr.split(':');
+    const hours = parseInt(hoursStr, 10);
+    const minutes = parseInt(minutesStr, 10);
+    if (isNaN(hours) || isNaN(minutes)) return timeStr;
+    
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    const displayHours = hours % 12 === 0 ? 12 : hours % 12;
+    const displayMinutes = String(minutes).padStart(2, '0');
+    
+    return `${displayHours}:${displayMinutes} ${ampm}`;
+  };
+
+  const checkIfCutoffPassed = (cutoffTime: string) => {
+    if (!cutoffTime) return false;
+    
+    const now = new Date();
+    const tzoffset = now.getTimezoneOffset() * 60000;
+    const currentLocalDateStr = new Date(Date.now() - tzoffset).toISOString().slice(0, 10);
+    
+    if (dateStr < currentLocalDateStr) return true;
+    if (dateStr > currentLocalDateStr) return false;
+    
+    const currentLocalTimeStr = now.toTimeString().slice(0, 5); // HH:MM
+    return currentLocalTimeStr > cutoffTime;
+  };
+
+  const isLunchClosed = checkIfCutoffPassed(lunchCutoff);
+  const isDinnerClosed = checkIfCutoffPassed(dinnerCutoff);
 
   return (
     <div className="space-y-6">
@@ -40,28 +78,34 @@ export default function MealSelector({
         <div className="grid grid-cols-1 gap-3">
           {/* Lunch Card */}
           <div
-            onClick={() => onSelectMeal('lunch')}
-            className={`rounded-2xl border-2 cursor-pointer transition-all duration-200 overflow-hidden ${
-              selectedMeal === 'lunch'
-                ? 'border-rose-500 shadow-md shadow-rose-100'
-                : 'border-slate-200 hover:border-slate-300'
+            onClick={() => !isLunchClosed && onSelectMeal('lunch')}
+            className={`rounded-2xl border-2 transition-all duration-200 overflow-hidden ${
+              isLunchClosed
+                ? 'border-slate-200 opacity-60 cursor-not-allowed'
+                : selectedMeal === 'lunch'
+                ? 'border-rose-500 shadow-md shadow-rose-100 cursor-pointer'
+                : 'border-slate-200 hover:border-slate-350 cursor-pointer'
             }`}
           >
             {/* Card Header */}
             <div className={`flex items-center justify-between px-4 py-2.5 ${
-              selectedMeal === 'lunch' ? 'bg-rose-500' : 'bg-slate-100'
+              isLunchClosed ? 'bg-slate-400' : selectedMeal === 'lunch' ? 'bg-rose-500' : 'bg-slate-100'
             }`}>
               <div className="flex items-center gap-2">
                 <span className="text-lg">☀️</span>
                 <span className={`font-bold text-sm tracking-wide ${
-                  selectedMeal === 'lunch' ? 'text-white' : 'text-slate-600'
+                  isLunchClosed || selectedMeal === 'lunch' ? 'text-white' : 'text-slate-600'
                 }`}>LUNCH</span>
               </div>
-              {selectedMeal === 'lunch' && (
-                <span className="text-white text-[10px] font-bold bg-rose-400 px-2 py-0.5 rounded-full">
-                  SELECTED
-                </span>
-              )}
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                isLunchClosed 
+                  ? 'bg-slate-500 text-white' 
+                  : selectedMeal === 'lunch' 
+                  ? 'bg-rose-400 text-white' 
+                  : 'bg-slate-200 text-slate-600'
+              }`}>
+                {isLunchClosed ? `CLOSED (Cut-off: ${formatTime12h(lunchCutoff)})` : selectedMeal === 'lunch' ? 'SELECTED' : `Cut-off: ${formatTime12h(lunchCutoff)}`}
+              </span>
             </div>
 
             {/* Card Body */}
@@ -89,28 +133,34 @@ export default function MealSelector({
 
           {/* Dinner Card */}
           <div
-            onClick={() => onSelectMeal('dinner')}
-            className={`rounded-2xl border-2 cursor-pointer transition-all duration-200 overflow-hidden ${
-              selectedMeal === 'dinner'
-                ? 'border-indigo-500 shadow-md shadow-indigo-100'
-                : 'border-slate-200 hover:border-slate-300'
+            onClick={() => !isDinnerClosed && onSelectMeal('dinner')}
+            className={`rounded-2xl border-2 transition-all duration-200 overflow-hidden ${
+              isDinnerClosed
+                ? 'border-slate-200 opacity-60 cursor-not-allowed'
+                : selectedMeal === 'dinner'
+                ? 'border-indigo-500 shadow-md shadow-indigo-100 cursor-pointer'
+                : 'border-slate-200 hover:border-slate-350 cursor-pointer'
             }`}
           >
             {/* Card Header */}
             <div className={`flex items-center justify-between px-4 py-2.5 ${
-              selectedMeal === 'dinner' ? 'bg-indigo-500' : 'bg-slate-100'
+              isDinnerClosed ? 'bg-slate-400' : selectedMeal === 'dinner' ? 'bg-indigo-500' : 'bg-slate-100'
             }`}>
               <div className="flex items-center gap-2">
                 <span className="text-lg">🌙</span>
                 <span className={`font-bold text-sm tracking-wide ${
-                  selectedMeal === 'dinner' ? 'text-white' : 'text-slate-600'
+                  isDinnerClosed || selectedMeal === 'dinner' ? 'text-white' : 'text-slate-600'
                 }`}>DINNER</span>
               </div>
-              {selectedMeal === 'dinner' && (
-                <span className="text-white text-[10px] font-bold bg-indigo-400 px-2 py-0.5 rounded-full">
-                  SELECTED
-                </span>
-              )}
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                isDinnerClosed 
+                  ? 'bg-slate-500 text-white' 
+                  : selectedMeal === 'dinner' 
+                  ? 'bg-indigo-400 text-white' 
+                  : 'bg-slate-200 text-slate-600'
+              }`}>
+                {isDinnerClosed ? `CLOSED (Cut-off: ${formatTime12h(dinnerCutoff)})` : selectedMeal === 'dinner' ? 'SELECTED' : `Cut-off: ${formatTime12h(dinnerCutoff)}`}
+              </span>
             </div>
 
             {/* Card Body */}
@@ -138,7 +188,7 @@ export default function MealSelector({
         </div>
 
         <p className="text-[11px] text-slate-400 text-center mt-2.5 font-medium">
-          👆 Tap a meal card above to select it
+          👆 Tap an available meal card above to select it
         </p>
       </div>
 

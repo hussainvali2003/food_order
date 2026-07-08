@@ -6,6 +6,8 @@ interface Menu {
   dinner_veg: string;
   dinner_nonveg: string;
   price: number;
+  lunch_cutoff?: string;
+  dinner_cutoff?: string;
 }
 
 interface Order {
@@ -43,6 +45,8 @@ if (!globalThis.mockMenus) {
       dinner_veg: 'Mix Vegetable Korma, Tandoori Roti, Veg Pulao',
       dinner_nonveg: 'Kadhai Egg Masala, Phulka, Jeera Rice',
       price: 70,
+      lunch_cutoff: '11:00',
+      dinner_cutoff: '18:00',
     }
   ];
 }
@@ -100,6 +104,8 @@ export const mockDb = {
       dinner_veg: data.dinner_veg ?? '',
       dinner_nonveg: data.dinner_nonveg ?? '',
       price: Number(data.price ?? 70),
+      lunch_cutoff: data.lunch_cutoff ?? '11:00',
+      dinner_cutoff: data.dinner_cutoff ?? '18:00',
     };
     if (idx >= 0) {
       globalThis.mockMenus[idx] = item;

@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PG Food Ordering App",
+  title: "Bliss PG and Accommodation",
   description: "Mobile-first daily meal ordering and tracking application for Paying Guest hostels.",
 };
 
