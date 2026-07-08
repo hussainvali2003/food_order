@@ -684,9 +684,9 @@ export default function AdminDashboardClient() {
 
           {/* Counts Dashboard Summary */}
           {loadingOrders ? (
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-              {[...Array(5)].map((_, i) => (
-                <div key={i} className="bg-slate-100/50 animate-pulse rounded-2xl h-20 border border-slate-100"></div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {[...Array(3)].map((_, i) => (
+                <div key={i} className="bg-slate-100/50 animate-pulse rounded-3xl h-36 border border-slate-100"></div>
               ))}
             </div>
           ) : (
